@@ -46,7 +46,7 @@ SCHEDULE.forEach((day) => {
 });
 
 export default function NotesPage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshPendingRequests } = useAuth();
   const [profiles, setProfiles] = useState<PublicProfile[]>([]);
   const [requests, setRequests] = useState<NoteRequest[]>([]);
   const [loadingData, setLoadingData] = useState(false);
@@ -86,7 +86,8 @@ export default function NotesPage() {
       setRequests((reqRes.data ?? []) as NoteRequest[]);
     }
     setLoadingData(false);
-  }, [user]);
+    void refreshPendingRequests();
+  }, [user, refreshPendingRequests]);
 
   useEffect(() => {
     if (!user || !supabase) return;
@@ -253,8 +254,8 @@ export default function NotesPage() {
 
   if (authLoading) {
     return (
-      <div className="flex items-center justify-center py-20 text-sm text-zinc-400">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-sky-500" />
         Loading...
       </div>
     );
@@ -262,15 +263,15 @@ export default function NotesPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-md rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center">
-        <NotebookPen className="mx-auto mb-3 h-8 w-8 text-emerald-400" />
-        <h1 className="text-base font-semibold text-zinc-100">Sign in to share & view notes</h1>
-        <p className="mt-1 text-xs text-zinc-400">
+      <div className="ethereal-card mx-auto max-w-md rounded-3xl p-10 text-center">
+        <NotebookPen className="mx-auto mb-3 h-8 w-8 text-emerald-500" />
+        <h1 className="text-base font-semibold text-zinc-950">Sign in to share &amp; view notes</h1>
+        <p className="mt-1 text-xs text-zinc-500">
           Search other coders, request access to their notes, and approve who can view yours.
         </p>
         <Link
           href="/login"
-          className="mt-4 inline-flex rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+          className="mt-5 inline-flex rounded-full bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800"
         >
           Sign in
         </Link>
@@ -281,29 +282,30 @@ export default function NotesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center gap-2">
-          <NotebookPen className="h-5 w-5 text-emerald-400" />
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-100 sm:text-2xl">
-            Shared Notes
-          </h1>
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+          <NotebookPen className="h-3 w-3" />
+          Private Sharing
         </div>
-        <p className="mt-0.5 text-xs text-zinc-400 sm:text-sm">
-          Search users to request access to their problem notes, and manage who can see yours.
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">
+          Shared Notes
+        </h1>
+        <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
+          Request access to read another coder&apos;s notes, and approve or revoke who can read yours.
         </p>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs text-rose-700">
           {error}
         </div>
       )}
 
-      {/* Shared Notes Viewer Modal/Panel */}
+      {/* Shared Notes Viewer */}
       {viewingUser && (
-        <section className="overflow-hidden rounded-xl border border-emerald-500/40 bg-zinc-900/70">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950/70 px-4 py-3">
+        <section className="ethereal-card overflow-hidden rounded-3xl !border-emerald-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 bg-emerald-50/40 px-5 py-3.5">
             <div>
-              <div className="text-sm font-semibold text-zinc-100">
+              <div className="text-sm font-semibold text-zinc-950">
                 {viewingUser.display_name}&apos;s Notes
               </div>
               <div className="font-mono text-[11px] text-zinc-500">
@@ -313,13 +315,13 @@ export default function NotesPage() {
             </div>
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
                 <input
                   type="text"
                   value={notesFilter}
                   onChange={(e) => setNotesFilter(e.target.value)}
                   placeholder="Filter notes..."
-                  className="w-40 rounded-lg border border-zinc-800 bg-zinc-900 py-1.5 pl-8 pr-2.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/60 sm:w-52"
+                  className="w-40 rounded-full border border-zinc-200 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus:border-emerald-400 sm:w-52"
                 />
               </div>
               <button
@@ -327,7 +329,7 @@ export default function NotesPage() {
                   setViewingUser(null);
                   setSharedNotes([]);
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 transition hover:text-zinc-100"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-500 transition hover:text-zinc-950"
                 title="Close notes viewer"
               >
                 <X className="h-4 w-4" />
@@ -335,14 +337,14 @@ export default function NotesPage() {
             </div>
           </div>
 
-          <div className="max-h-[480px] overflow-y-auto p-4 space-y-4">
+          <div className="max-h-[480px] space-y-4 overflow-y-auto p-5">
             {loadingNotes ? (
-              <div className="flex items-center justify-center py-10 text-sm text-zinc-400">
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <div className="flex items-center justify-center py-10 text-sm text-zinc-500">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-emerald-500" />
                 Loading notes...
               </div>
             ) : filteredNotesByDay.length === 0 ? (
-              <div className="py-10 text-center text-xs text-zinc-500">
+              <div className="py-10 text-center text-xs text-zinc-400">
                 {sharedNotes.length === 0
                   ? `${viewingUser.display_name} hasn't added any notes yet.`
                   : 'No notes match your filter.'}
@@ -353,10 +355,10 @@ export default function NotesPage() {
                 return (
                   <div key={day} className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <span className="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 font-mono text-[10px] font-semibold text-zinc-300">
-                        DAY {String(day).padStart(2, '0')}
+                      <span className="rounded-full bg-zinc-950 px-2.5 py-0.5 font-mono text-[10px] font-medium text-white">
+                        Day {day}
                       </span>
-                      <span className="text-xs font-medium text-zinc-400">{dayTitle}</span>
+                      <span className="text-xs font-medium text-zinc-500">{dayTitle}</span>
                     </div>
                     <div className="space-y-2">
                       {items.map((note) => {
@@ -364,17 +366,17 @@ export default function NotesPage() {
                         return (
                           <div
                             key={note.problem_id}
-                            className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3"
+                            className="rounded-2xl border border-zinc-200/70 bg-white p-3.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="text-xs font-semibold text-zinc-200">
+                              <div className="text-xs font-semibold text-zinc-900">
                                 {meta?.title ?? note.problem_id}
                               </div>
                               <span
-                                className={`rounded px-1.5 py-0.5 font-mono text-[10px] ${
+                                className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-medium ${
                                   note.source === 'codeforces'
-                                    ? 'bg-sky-500/10 text-sky-300'
-                                    : 'bg-emerald-500/10 text-emerald-300'
+                                    ? 'bg-sky-50 text-sky-700'
+                                    : 'bg-emerald-50 text-emerald-700'
                                 }`}
                               >
                                 {note.source === 'codeforces' ? 'Codeforces' : 'Striver'}
@@ -382,7 +384,7 @@ export default function NotesPage() {
                             </div>
 
                             {note.cf_problem_name && (
-                              <div className="mt-1.5 text-xs text-sky-300">
+                              <div className="mt-1.5 text-xs text-sky-700">
                                 {note.cf_problem_url ? (
                                   <a
                                     href={note.cf_problem_url}
@@ -400,7 +402,7 @@ export default function NotesPage() {
                             )}
 
                             {note.notes && (
-                              <p className="mt-2 whitespace-pre-wrap rounded bg-zinc-900/80 px-2.5 py-2 text-xs leading-relaxed text-zinc-300">
+                              <p className="mt-2 whitespace-pre-wrap rounded-xl bg-zinc-50 px-3 py-2 text-xs leading-relaxed text-zinc-700">
                                 {note.notes}
                               </p>
                             )}
@@ -417,31 +419,31 @@ export default function NotesPage() {
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Left: Search Users & Request Access */}
+        {/* Find Users */}
         <section className="space-y-4">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-3">
+          <div className="ethereal-card space-y-3 rounded-3xl p-5">
             <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
                 <Users className="h-4 w-4 text-zinc-400" />
                 Find Users
               </h2>
-              {loadingData && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-500" />}
+              {loadingData && <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-400" />}
             </div>
 
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name, username, or CF handle..."
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pl-9 pr-3 text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/60"
+                className="w-full rounded-full border border-zinc-200/80 bg-zinc-50/60 py-2 pl-10 pr-3 text-sm text-zinc-900 placeholder-zinc-400 outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
               />
             </div>
 
-            <div className="divide-y divide-zinc-800/70 rounded-lg border border-zinc-800/70 bg-zinc-950/60">
+            <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200/70 bg-white">
               {otherUsers.length === 0 ? (
-                <div className="px-4 py-6 text-center text-xs text-zinc-500">
+                <div className="px-4 py-8 text-center text-xs text-zinc-400">
                   No other users found.
                 </div>
               ) : (
@@ -452,24 +454,24 @@ export default function NotesPage() {
                   return (
                     <div
                       key={p.id}
-                      className="flex items-center justify-between gap-3 px-3 py-2.5"
+                      className="flex items-center justify-between gap-3 px-3.5 py-2.5"
                     >
-                      <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-zinc-100">
+                      <Link href={`/u/${p.username}`} className="min-w-0 group">
+                        <div className="truncate text-sm font-medium text-zinc-900 group-hover:underline">
                           {p.display_name}
                         </div>
-                        <div className="truncate font-mono text-[11px] text-zinc-500">
+                        <div className="truncate font-mono text-[11px] text-zinc-400">
                           @{p.username}
                           {p.cf_handle ? ` · cf:${p.cf_handle}` : ''}
                         </div>
-                      </div>
+                      </Link>
 
                       <div className="flex shrink-0 items-center gap-1.5">
                         {!req && (
                           <button
                             disabled={isBusy}
                             onClick={() => void sendRequest(p.id)}
-                            className="flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                            className="flex items-center gap-1 rounded-full bg-zinc-950 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60"
                           >
                             <Send className="h-3 w-3" />
                             Request
@@ -478,7 +480,7 @@ export default function NotesPage() {
 
                         {req?.status === 'pending' && (
                           <>
-                            <span className="flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[11px] text-amber-300">
+                            <span className="flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-700">
                               <Clock className="h-3 w-3" />
                               Pending
                             </span>
@@ -486,7 +488,7 @@ export default function NotesPage() {
                               disabled={isBusy}
                               onClick={() => void removeRequest(req.id)}
                               title="Cancel request"
-                              className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 hover:text-zinc-200 disabled:opacity-60"
+                              className="rounded-full border border-zinc-200 bg-white p-1.5 text-zinc-400 hover:text-zinc-800 disabled:opacity-60"
                             >
                               <X className="h-3 w-3" />
                             </button>
@@ -496,7 +498,7 @@ export default function NotesPage() {
                         {req?.status === 'accepted' && (
                           <button
                             onClick={() => void openNotes(p)}
-                            className="flex items-center gap-1 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/25"
+                            className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500"
                           >
                             <NotebookPen className="h-3.5 w-3.5" />
                             View notes
@@ -507,7 +509,7 @@ export default function NotesPage() {
                           <button
                             disabled={isBusy}
                             onClick={() => void sendRequest(p.id)}
-                            className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-60"
+                            className="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-60"
                           >
                             Request again
                           </button>
@@ -520,10 +522,9 @@ export default function NotesPage() {
             </div>
           </div>
 
-          {/* Quick list of users whose notes I can view */}
           {acceptedFromOthers.length > 0 && (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-2.5">
-              <h2 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
+            <div className="ethereal-card space-y-2.5 rounded-3xl p-5">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                 Accepted Access ({acceptedFromOthers.length})
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -531,7 +532,7 @@ export default function NotesPage() {
                   <button
                     key={p.id}
                     onClick={() => void openNotes(p)}
-                    className="flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                    className="flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 px-3 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-100"
                   >
                     <NotebookPen className="h-3.5 w-3.5" />
                     {p.display_name} (@{p.username})
@@ -542,23 +543,23 @@ export default function NotesPage() {
           )}
         </section>
 
-        {/* Right: Incoming Requests */}
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 space-y-3 h-fit">
+        {/* Incoming Requests */}
+        <section className="ethereal-card h-fit space-y-3 rounded-3xl p-5">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-950">
               <ShieldCheck className="h-4 w-4 text-zinc-400" />
               Requests for My Notes
             </h2>
             {pendingIncomingCount > 0 && (
-              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-300">
+              <span className="rounded-full bg-rose-500 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white">
                 {pendingIncomingCount} pending
               </span>
             )}
           </div>
 
-          <div className="divide-y divide-zinc-800/70 rounded-lg border border-zinc-800/70 bg-zinc-950/60">
+          <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200/70 bg-white">
             {incomingRequests.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-zinc-500">
+              <div className="px-4 py-10 text-center text-xs text-zinc-400">
                 No one has requested access to your notes yet.
               </div>
             ) : (
@@ -569,27 +570,30 @@ export default function NotesPage() {
                 return (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between gap-3 px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 px-3.5 py-2.5"
                   >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-zinc-100">
+                    <Link
+                      href={requester ? `/u/${requester.username}` : '#'}
+                      className="min-w-0 group"
+                    >
+                      <div className="truncate text-sm font-medium text-zinc-900 group-hover:underline">
                         {requester?.display_name ?? 'User'}
                       </div>
-                      <div className="truncate font-mono text-[11px] text-zinc-500">
+                      <div className="truncate font-mono text-[11px] text-zinc-400">
                         @{requester?.username ?? req.requester_id.slice(0, 8)} ·{' '}
                         <span
                           className={
                             req.status === 'accepted'
-                              ? 'text-emerald-400'
+                              ? 'text-emerald-600'
                               : req.status === 'pending'
-                                ? 'text-amber-400'
-                                : 'text-zinc-500'
+                                ? 'text-rose-500'
+                                : 'text-zinc-400'
                           }
                         >
                           {req.status}
                         </span>
                       </div>
-                    </div>
+                    </Link>
 
                     <div className="flex shrink-0 items-center gap-1.5">
                       {req.status === 'pending' && (
@@ -597,7 +601,7 @@ export default function NotesPage() {
                           <button
                             disabled={isBusy}
                             onClick={() => void respondRequest(req.id, 'accepted')}
-                            className="flex items-center gap-1 rounded-md bg-emerald-500 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+                            className="flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500 disabled:opacity-60"
                           >
                             <Check className="h-3.5 w-3.5" />
                             Accept
@@ -605,7 +609,7 @@ export default function NotesPage() {
                           <button
                             disabled={isBusy}
                             onClick={() => void respondRequest(req.id, 'rejected')}
-                            className="flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-60"
+                            className="flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-60"
                           >
                             <X className="h-3.5 w-3.5" />
                             Decline
@@ -617,7 +621,7 @@ export default function NotesPage() {
                         <button
                           disabled={isBusy}
                           onClick={() => void removeRequest(req.id)}
-                          className="flex items-center gap-1 rounded-md border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300 transition hover:bg-red-500/20 disabled:opacity-60"
+                          className="flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-100 disabled:opacity-60"
                         >
                           <UserMinus className="h-3.5 w-3.5" />
                           Revoke
@@ -628,7 +632,7 @@ export default function NotesPage() {
                         <button
                           disabled={isBusy}
                           onClick={() => void respondRequest(req.id, 'accepted')}
-                          className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800 disabled:opacity-60"
+                          className="rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 disabled:opacity-60"
                         >
                           Approve
                         </button>

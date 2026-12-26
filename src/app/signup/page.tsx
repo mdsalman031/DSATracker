@@ -3,7 +3,7 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Flame, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export default function SignupPage() {
@@ -22,7 +22,7 @@ export default function SignupPage() {
     setInfo('');
 
     if (!supabase) {
-      setError('Supabase is not configured yet. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.');
+      setError('Supabase is not configured yet.');
       return;
     }
 
@@ -59,7 +59,7 @@ export default function SignupPage() {
         router.push('/');
         router.refresh();
       } else {
-        setInfo('Account created! Please check your email to confirm your account, then sign in.');
+        setInfo('Account created! Check your email to confirm your account, then sign in.');
       }
     } catch {
       setError('Something went wrong while creating your account.');
@@ -69,37 +69,37 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center py-8 sm:py-14">
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 sm:p-8">
+    <div className="mx-auto flex max-w-md flex-col justify-center py-6 sm:py-14">
+      <div className="ethereal-card rounded-3xl p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-            <Flame className="h-5 w-5" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-zinc-950 font-mono text-xs font-bold text-white shadow-sm">
+            45
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-zinc-100">Join the 45-Day Grind</h1>
-            <p className="text-xs text-zinc-400">Create your account and appear on the leaderboard</p>
+            <h1 className="text-lg font-semibold tracking-tight text-zinc-950">
+              Start your 45-day streak
+            </h1>
+            <p className="text-xs text-zinc-500">Create an account to track and climb the leaderboard</p>
           </div>
         </div>
 
         {!isSupabaseConfigured && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            <div>
-              Supabase credentials are not connected yet. You can still browse and test the tracker locally on the home page.
-            </div>
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-sky-200 bg-sky-50/70 p-3 text-xs text-sky-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" />
+            <span>Supabase is not connected yet. You can still browse in local preview mode.</span>
           </div>
         )}
 
         {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
             <span>{error}</span>
           </div>
         )}
 
         {info && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-800">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
             <span>{info}</span>
           </div>
         )}
@@ -107,7 +107,7 @@ export default function SignupPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="displayName" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="displayName" className="mb-1.5 block text-xs font-medium text-zinc-700">
                 Display Name
               </label>
               <input
@@ -117,12 +117,12 @@ export default function SignupPage() {
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Salman"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-emerald-500/60"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
               />
             </div>
 
             <div>
-              <label htmlFor="username" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="username" className="mb-1.5 block text-xs font-medium text-zinc-700">
                 Username
               </label>
               <input
@@ -132,13 +132,13 @@ export default function SignupPage() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                 placeholder="salman_01"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-emerald-500/60"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-zinc-700">
               Email
             </label>
             <input
@@ -149,12 +149,12 @@ export default function SignupPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-emerald-500/60"
+              className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label htmlFor="password" className="mb-1.5 block text-xs font-medium text-zinc-700">
               Password
             </label>
             <input
@@ -166,23 +166,27 @@ export default function SignupPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none transition focus:border-emerald-500/60"
+              className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ArrowRight className="h-4 w-4" />
+            )}
             <span>{submitting ? 'Creating account...' : 'Create account'}</span>
           </button>
         </form>
 
         <p className="mt-6 text-center text-xs text-zinc-500">
           Already have an account?{' '}
-          <Link href="/login" className="font-medium text-emerald-400 hover:text-emerald-300">
+          <Link href="/login" className="font-semibold text-zinc-950 underline decoration-sky-400 underline-offset-2 hover:text-sky-700">
             Sign in
           </Link>
         </p>

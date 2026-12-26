@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowUpRight,
   Check,
   ChevronDown,
   ChevronRight,
   ExternalLink,
-  Flame,
   Info,
   Link2,
   Loader2,
-  LogIn,
   NotebookPen,
   Search,
   Trophy,
@@ -84,7 +83,6 @@ export function TrackerDashboard() {
     };
   }, []);
 
-  // Load progress from Supabase (authenticated) or localStorage (guest preview)
   useEffect(() => {
     if (authLoading) return;
 
@@ -242,7 +240,6 @@ export function TrackerDashboard() {
     setEditingId(null);
   };
 
-  // Compute summary stats
   const stats = useMemo(() => {
     let striverDone = 0;
     let cfDone = 0;
@@ -275,7 +272,6 @@ export function TrackerDashboard() {
     return { striverDone, cfDone, totalDone, pct, daysCompleted, streak, dayCounts };
   }, [progress]);
 
-  // Expected day based on user's start date
   const scheduleDayNumber = useMemo(() => {
     const startDateStr = profile?.start_date;
     if (!startDateStr || mountTime === null) return null;
@@ -286,7 +282,6 @@ export function TrackerDashboard() {
     return diffDays;
   }, [profile, mountTime]);
 
-  // Filter days & problems
   const filteredDays = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return SCHEDULE.map((day) => {
@@ -349,39 +344,36 @@ export function TrackerDashboard() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Guest / Setup Notice */}
+    <div className="space-y-8">
+      {/* Guest Banner */}
       {!authLoading && !user && (
-        <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 sm:flex-row sm:items-center">
+        <div className="ethereal-card flex flex-col items-start justify-between gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:px-5">
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-sm font-medium text-zinc-100">
-              <Flame className="h-4 w-4 text-emerald-400" />
-              <span>
-                {isConfigured
-                  ? 'Sign in to save your progress & join the leaderboard'
-                  : 'Preview mode — progress is saved locally in your browser'}
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400">
+            <div className="text-sm font-semibold text-zinc-950">
               {isConfigured
-                ? 'Guest checkboxes are only stored in this browser. Create an account to sync across devices.'
-                : 'Connect Supabase environment variables to enable multi-user accounts and the live leaderboard.'}
+                ? 'Sign in to sync your progress & join the leaderboard'
+                : 'Local preview mode'}
+            </div>
+            <p className="text-xs text-zinc-500">
+              {isConfigured
+                ? 'Track your 45-day streak across devices, share notes, and climb live rankings.'
+                : 'Progress is saved in this browser until Supabase is connected.'}
             </p>
           </div>
           {isConfigured && (
             <div className="flex shrink-0 items-center gap-2">
               <Link
                 href="/login"
-                className="flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
+                className="rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-50 hover:text-zinc-950"
               >
-                <LogIn className="h-3.5 w-3.5" />
                 Sign in
               </Link>
               <Link
                 href="/signup"
-                className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                className="inline-flex items-center gap-1 rounded-full bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-800"
               >
-                Create account
+                Get started
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           )}
@@ -389,126 +381,137 @@ export function TrackerDashboard() {
       )}
 
       {syncError && (
-        <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs text-rose-700">
           {syncError}
         </div>
       )}
 
-      {/* Header + Stats */}
-      <section className="space-y-4">
-        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-zinc-100 sm:text-2xl">
-              45-Day DSA Tracker
+      {/* Hero Heading & Stats */}
+      <section className="space-y-5">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/70 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                45-Day Study Plan
+              </span>
+              {scheduleDayNumber && (
+                <button
+                  onClick={() => jumpToDay(scheduleDayNumber)}
+                  className="inline-flex items-center gap-1 rounded-full border border-sky-200/80 bg-sky-50/70 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-700 transition hover:bg-sky-100"
+                >
+                  Today: Day {scheduleDayNumber}
+                </button>
+              )}
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">
+              Striver A2Z &amp; Codeforces
             </h1>
-            <p className="text-xs text-zinc-400 sm:text-sm">
-              Striver A2Z (423 unique problems) + Codeforces (90 tag-based slots)
-              {scheduleDayNumber ? (
-                <span className="ml-2 inline-flex items-center rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[11px] text-emerald-400">
-                  Target: Day {scheduleDayNumber}
-                </span>
-              ) : null}
+            <p className="text-xs text-zinc-500 sm:text-sm">
+              423 unique problems and 90 tag-based Codeforces slots, thoughtfully paced over 45 days.
             </p>
           </div>
-          <div className="flex items-center gap-3 font-mono text-xs text-zinc-400">
+
+          <div className="flex items-center gap-2">
             {loadingProgress && (
-              <span className="flex items-center gap-1.5 text-zinc-400">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Syncing...
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] text-zinc-500">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Syncing
               </span>
             )}
             <Link
               href="/leaderboard"
-              className="flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-zinc-200 transition hover:border-zinc-700"
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 shadow-[0_1px_2px_rgba(9,9,11,0.04)] transition hover:border-zinc-300 hover:text-zinc-950"
             >
-              <Trophy className="h-3.5 w-3.5 text-amber-400" />
+              <Trophy className="h-3.5 w-3.5 text-sky-600" />
               <span>{myRank ? `Rank #${myRank}` : 'Leaderboard'}</span>
             </Link>
           </div>
         </div>
 
+        {/* Stat Strip */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           <StatCard
-            label="Total Solved"
+            label="Solved"
             value={`${stats.totalDone}`}
-            sub={`/ ${TOTAL_PROBLEMS} (${stats.pct}%)`}
-            accent="text-emerald-400"
+            sub={`/ ${TOTAL_PROBLEMS}`}
+            accent="text-zinc-950"
           />
           <StatCard
             label="Striver A2Z"
             value={`${stats.striverDone}`}
             sub={`/ ${TOTAL_STRIVER}`}
-            accent="text-zinc-100"
+            accent="text-emerald-600"
           />
           <StatCard
             label="Codeforces"
             value={`${stats.cfDone}`}
             sub={`/ ${TOTAL_CF}`}
-            accent="text-sky-400"
+            accent="text-sky-600"
           />
           <StatCard
-            label="Days Complete"
+            label="Days Done"
             value={`${stats.daysCompleted}`}
-            sub={`/ ${TOTAL_DAYS} days`}
-            accent="text-amber-400"
+            sub={`/ ${TOTAL_DAYS}`}
+            accent="text-zinc-950"
           />
           <StatCard
-            label="Current Streak"
+            label="Streak"
             value={`${stats.streak}`}
             sub={stats.streak === 1 ? 'day' : 'days'}
-            accent="text-orange-400"
+            accent="text-emerald-600"
             className="col-span-2 sm:col-span-1"
           />
         </div>
 
-        {/* Dual Progress Bar */}
-        <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3.5">
-          <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-zinc-400">
-            <span>Overall Progress</span>
-            <span className="text-zinc-200">{stats.pct}% complete</span>
+        {/* Minimal Dual Progress Bar */}
+        <div className="ethereal-card rounded-2xl p-4">
+          <div className="mb-2 flex items-center justify-between text-xs">
+            <span className="font-medium text-zinc-600">Overall Progress</span>
+            <span className="font-mono font-semibold text-zinc-950">{stats.pct}%</span>
           </div>
-          <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-800">
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-zinc-100">
             <div
               className="h-full bg-emerald-500 transition-all duration-300"
               style={{ width: `${(stats.striverDone / TOTAL_PROBLEMS) * 100}%` }}
               title={`Striver: ${stats.striverDone}`}
             />
             <div
-              className="h-full bg-sky-500 transition-all duration-300"
+              className="h-full bg-sky-400 transition-all duration-300"
               style={{ width: `${(stats.cfDone / TOTAL_PROBLEMS) * 100}%` }}
               title={`Codeforces: ${stats.cfDone}`}
             />
           </div>
-          <div className="mt-2 flex items-center gap-4 font-mono text-[10px] text-zinc-500">
-            <span className="flex items-center gap-1.5">
+          <div className="mt-2.5 flex items-center gap-4 text-[11px] text-zinc-500">
+            <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
               Striver A2Z
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-sky-500" />
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-sky-400" />
               Codeforces
             </span>
           </div>
         </div>
       </section>
 
-      {/* 45-Day Quick Navigator */}
-      <section className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-4">
+      {/* 45-Day Roadmap Grid */}
+      <section className="ethereal-card rounded-3xl p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-mono text-xs font-medium uppercase tracking-wider text-zinc-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
             45-Day Roadmap
           </h2>
-          <div className="flex items-center gap-3 font-mono text-[10px] text-zinc-500">
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm border border-emerald-500/40 bg-emerald-500/20" />
+          <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-[4px] bg-emerald-500" />
               Done
             </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm border border-amber-500/40 bg-amber-500/15" />
-              In Progress
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-[4px] border border-sky-200 bg-sky-100" />
+              In progress
             </span>
-            <span className="flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-sm border border-zinc-800 bg-zinc-900" />
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-[4px] border border-zinc-200 bg-zinc-50" />
               Todo
             </span>
           </div>
@@ -525,13 +528,13 @@ export function TrackerDashboard() {
                 key={d.day}
                 onClick={() => jumpToDay(d.day)}
                 title={`Day ${d.day}: ${d.title} (${c.done}/${c.total})`}
-                className={`flex h-8 flex-col items-center justify-center rounded-md border font-mono text-[11px] font-medium transition hover:scale-105 ${
+                className={`flex h-8 items-center justify-center rounded-lg border font-mono text-[11px] font-medium transition hover:scale-[1.06] ${
                   isComplete
-                    ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+                    ? 'border-emerald-500 bg-emerald-500 text-white'
                     : isStarted
-                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                      : 'border-zinc-800 bg-zinc-950 text-zinc-500 hover:border-zinc-700 hover:text-zinc-200'
-                } ${isTarget ? 'ring-1 ring-emerald-400' : ''}`}
+                      ? 'border-sky-200 bg-sky-100 text-sky-800'
+                      : 'border-zinc-200/80 bg-zinc-50/70 text-zinc-500 hover:border-zinc-300 hover:bg-white hover:text-zinc-950'
+                } ${isTarget ? 'ring-2 ring-zinc-950 ring-offset-1' : ''}`}
               >
                 {d.day}
               </button>
@@ -540,21 +543,21 @@ export function TrackerDashboard() {
         </div>
       </section>
 
-      {/* Search & Filters */}
+      {/* Search & Filter Bar */}
       <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+        <div className="relative max-w-md flex-1">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search problem, topic, or CF tag..."
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-900/70 py-2 pl-9 pr-8 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-emerald-500/60"
+            className="w-full rounded-full border border-zinc-200/80 bg-white py-2 pl-10 pr-8 text-sm text-zinc-900 placeholder-zinc-400 shadow-[0_1px_2px_rgba(9,9,11,0.03)] outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -565,7 +568,7 @@ export function TrackerDashboard() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | 'remaining' | 'completed')}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-200 outline-none focus:border-emerald-500/60"
+            className="rounded-full border border-zinc-200/80 bg-white px-3 py-2 text-xs font-medium text-zinc-700 outline-none focus:border-sky-400"
           >
             <option value="all">All status</option>
             <option value="remaining">Remaining</option>
@@ -575,7 +578,7 @@ export function TrackerDashboard() {
           <select
             value={sourceFilter}
             onChange={(e) => setSourceFilter(e.target.value as 'all' | 'striver' | 'codeforces')}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-200 outline-none focus:border-emerald-500/60"
+            className="rounded-full border border-zinc-200/80 bg-white px-3 py-2 text-xs font-medium text-zinc-700 outline-none focus:border-sky-400"
           >
             <option value="all">All sources</option>
             <option value="striver">Striver A2Z</option>
@@ -584,24 +587,24 @@ export function TrackerDashboard() {
 
           <button
             onClick={() => setAllExpanded(true)}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
+            className="rounded-full border border-zinc-200/80 bg-white px-3 py-2 text-xs font-medium text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-900"
           >
             Expand all
           </button>
           <button
             onClick={() => setAllExpanded(false)}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-2 text-xs text-zinc-400 transition hover:border-zinc-700 hover:text-zinc-200"
+            className="rounded-full border border-zinc-200/80 bg-white px-3 py-2 text-xs font-medium text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-900"
           >
             Collapse all
           </button>
         </div>
       </section>
 
-      {/* Day List */}
+      {/* Day Accordions */}
       <section className="space-y-3">
         {filteredDays.length === 0 ? (
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-10 text-center text-sm text-zinc-400">
-            No problems match your current search/filter.
+          <div className="ethereal-card rounded-3xl p-12 text-center text-sm text-zinc-500">
+            No problems match your current search or filter.
           </div>
         ) : (
           filteredDays.map(({ day, striver, codeforces }) => {
@@ -614,18 +617,16 @@ export function TrackerDashboard() {
               <div
                 key={day.day}
                 id={`day-${day.day}`}
-                className={`scroll-mt-20 overflow-hidden rounded-xl border transition ${
-                  isComplete
-                    ? 'border-emerald-500/30 bg-zinc-900/40'
-                    : 'border-zinc-800/90 bg-zinc-900/40'
+                className={`ethereal-card scroll-mt-24 overflow-hidden rounded-2xl transition ${
+                  isComplete ? '!border-emerald-200/90' : ''
                 }`}
               >
                 <button
                   onClick={() => toggleDay(day.day)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-zinc-900/80"
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-zinc-50/70 sm:px-5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="text-zinc-500">
+                    <span className="text-zinc-400">
                       {isOpen ? (
                         <ChevronDown className="h-4 w-4" />
                       ) : (
@@ -633,31 +634,31 @@ export function TrackerDashboard() {
                       )}
                     </span>
                     <span
-                      className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
                         isComplete
-                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                          : 'border-zinc-700 bg-zinc-800/80 text-zinc-300'
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-zinc-100 text-zinc-700'
                       }`}
                     >
-                      DAY {String(day.day).padStart(2, '0')}
+                      Day {day.day}
                     </span>
-                    <span className="truncate text-sm font-semibold text-zinc-100 sm:text-base">
+                    <span className="truncate text-sm font-semibold text-zinc-950 sm:text-base">
                       {day.title}
                     </span>
                   </div>
 
                   <div className="flex shrink-0 items-center gap-3">
-                    <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-zinc-800 sm:block">
+                    <div className="hidden h-1.5 w-20 overflow-hidden rounded-full bg-zinc-100 sm:block">
                       <div
-                        className={`h-full transition-all duration-300 ${
-                          isComplete ? 'bg-emerald-500' : 'bg-amber-400'
+                        className={`h-full rounded-full transition-all duration-300 ${
+                          isComplete ? 'bg-emerald-500' : 'bg-sky-400'
                         }`}
                         style={{ width: `${(c.done / c.total) * 100}%` }}
                       />
                     </div>
                     <span
-                      className={`font-mono text-xs font-medium ${
-                        isComplete ? 'text-emerald-400' : 'text-zinc-400'
+                      className={`font-mono text-xs font-semibold ${
+                        isComplete ? 'text-emerald-600' : 'text-zinc-500'
                       }`}
                     >
                       {c.done}/{c.total}
@@ -666,10 +667,10 @@ export function TrackerDashboard() {
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-zinc-800/80 px-4 pb-4 pt-3 space-y-4">
+                  <div className="space-y-4 border-t border-zinc-100 bg-zinc-50/30 px-4 pb-5 pt-4 sm:px-5">
                     {day.note && (
-                      <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs text-amber-200/90">
-                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
+                      <div className="flex items-start gap-2 rounded-xl border border-sky-200/70 bg-sky-50/60 px-3 py-2 text-xs text-sky-800">
+                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" />
                         <span>{day.note}</span>
                       </div>
                     )}
@@ -677,12 +678,10 @@ export function TrackerDashboard() {
                     {/* Part A: Striver A2Z */}
                     {striver.length > 0 && (
                       <div>
-                        <div className="mb-2 flex items-center justify-between">
-                          <h3 className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                            Part A · Striver A2Z ({striver.length})
-                          </h3>
-                        </div>
-                        <div className="divide-y divide-zinc-800/60 overflow-hidden rounded-lg border border-zinc-800/70 bg-zinc-950/60">
+                        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                          Part A · Striver A2Z ({striver.length})
+                        </h3>
+                        <div className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200/70 bg-white">
                           {striver.map((p) => {
                             const rec = progress[p.id];
                             const checked = Boolean(rec?.completed);
@@ -692,16 +691,16 @@ export function TrackerDashboard() {
                             )}`;
 
                             return (
-                              <div key={p.id} className="px-3 py-2.5">
+                              <div key={p.id} className="px-3.5 py-2.5 sm:px-4">
                                 <div className="flex items-start gap-3">
                                   <button
                                     type="button"
                                     onClick={() => toggleProblem(p.id, day.day, 'striver')}
                                     aria-label={`Mark ${p.title} as ${checked ? 'incomplete' : 'complete'}`}
-                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${
+                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                                       checked
-                                        ? 'border-emerald-500 bg-emerald-500 text-zinc-950'
-                                        : 'border-zinc-700 bg-zinc-900 hover:border-zinc-500'
+                                        ? 'border-emerald-500 bg-emerald-500 text-white'
+                                        : 'border-zinc-300 bg-white hover:border-emerald-400'
                                     }`}
                                   >
                                     {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}
@@ -714,25 +713,25 @@ export function TrackerDashboard() {
                                         onClick={() => toggleProblem(p.id, day.day, 'striver')}
                                         className={`text-left text-sm transition ${
                                           checked
-                                            ? 'text-zinc-500 line-through'
-                                            : 'text-zinc-200 hover:text-white'
+                                            ? 'text-zinc-400 line-through'
+                                            : 'text-zinc-800 hover:text-zinc-950'
                                         }`}
                                       >
-                                        <span className="mr-2 font-mono text-xs text-zinc-600">
+                                        <span className="mr-2 font-mono text-xs text-zinc-400">
                                           {p.index}.
                                         </span>
                                         {p.title}
                                       </button>
 
-                                      <div className="flex items-center gap-1.5">
+                                      <div className="flex items-center gap-1">
                                         <button
                                           type="button"
                                           onClick={() => openEditor(p.id)}
-                                          title="Add note or link"
-                                          className={`flex items-center gap-1 rounded px-1.5 py-1 text-[11px] transition ${
+                                          title="Add note"
+                                          className={`flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition ${
                                             rec?.notes
-                                              ? 'bg-amber-500/10 text-amber-300'
-                                              : 'text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300'
+                                              ? 'bg-emerald-50 text-emerald-700'
+                                              : 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700'
                                           }`}
                                         >
                                           <NotebookPen className="h-3.5 w-3.5" />
@@ -743,7 +742,7 @@ export function TrackerDashboard() {
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           title="Find on takeuforward.org"
-                                          className="flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-zinc-500 transition hover:bg-zinc-900 hover:text-zinc-200"
+                                          className="flex items-center rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-800"
                                         >
                                           <ExternalLink className="h-3.5 w-3.5" />
                                         </a>
@@ -751,25 +750,25 @@ export function TrackerDashboard() {
                                     </div>
 
                                     {rec?.notes && !isEditing && (
-                                      <p className="mt-1 whitespace-pre-wrap rounded bg-zinc-900/70 px-2.5 py-1.5 text-xs text-zinc-400">
+                                      <p className="mt-1.5 whitespace-pre-wrap rounded-xl border border-emerald-100 bg-emerald-50/40 px-3 py-2 text-xs leading-relaxed text-zinc-700">
                                         {rec.notes}
                                       </p>
                                     )}
 
                                     {isEditing && (
-                                      <div className="mt-2 space-y-2 rounded-lg border border-zinc-800 bg-zinc-900/80 p-3">
+                                      <div className="mt-2 space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
                                         <textarea
                                           rows={2}
                                           value={draftNotes}
                                           onChange={(e) => setDraftNotes(e.target.value)}
                                           placeholder="Approach, time complexity, edge cases, or solution link..."
-                                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 outline-none focus:border-emerald-500/60"
+                                          className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
                                         />
                                         <div className="flex justify-end gap-2">
                                           <button
                                             type="button"
                                             onClick={() => setEditingId(null)}
-                                            className="rounded px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-200"
+                                            className="rounded-full px-3 py-1 text-xs font-medium text-zinc-500 hover:text-zinc-800"
                                           >
                                             Cancel
                                           </button>
@@ -777,7 +776,7 @@ export function TrackerDashboard() {
                                             type="button"
                                             disabled={savingId === p.id}
                                             onClick={() => saveEditor(p.id, day.day, 'striver')}
-                                            className="rounded bg-emerald-500 px-3 py-1 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-60"
+                                            className="rounded-full bg-zinc-950 px-3.5 py-1 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
                                           >
                                             {savingId === p.id ? 'Saving...' : 'Save note'}
                                           </button>
@@ -796,10 +795,10 @@ export function TrackerDashboard() {
                     {/* Part B: Codeforces */}
                     {codeforces.length > 0 && (
                       <div>
-                        <h3 className="mb-2 font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
                           Part B · Codeforces ({codeforces.length})
                         </h3>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                           {codeforces.map((p) => {
                             const rec = progress[p.id];
                             const checked = Boolean(rec?.completed);
@@ -808,10 +807,10 @@ export function TrackerDashboard() {
                             return (
                               <div
                                 key={p.id}
-                                className={`rounded-lg border p-3 transition ${
+                                className={`rounded-2xl border p-3.5 transition ${
                                   checked
-                                    ? 'border-sky-500/30 bg-sky-500/5'
-                                    : 'border-zinc-800/80 bg-zinc-950/60'
+                                    ? 'border-sky-200 bg-sky-50/40'
+                                    : 'border-zinc-200/70 bg-white'
                                 }`}
                               >
                                 <div className="flex items-start gap-2.5">
@@ -819,10 +818,10 @@ export function TrackerDashboard() {
                                     type="button"
                                     onClick={() => toggleProblem(p.id, day.day, 'codeforces')}
                                     aria-label={`Mark Codeforces slot ${p.tag} as ${checked ? 'incomplete' : 'complete'}`}
-                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition ${
+                                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                                       checked
-                                        ? 'border-sky-500 bg-sky-500 text-zinc-950'
-                                        : 'border-zinc-700 bg-zinc-900 hover:border-zinc-500'
+                                        ? 'border-sky-500 bg-sky-500 text-white'
+                                        : 'border-zinc-300 bg-white hover:border-sky-400'
                                     }`}
                                   >
                                     {checked && <Check className="h-3.5 w-3.5 stroke-[3]" />}
@@ -830,23 +829,23 @@ export function TrackerDashboard() {
 
                                   <div className="min-w-0 flex-1 space-y-2">
                                     <div className="flex flex-wrap items-center gap-1.5">
-                                      <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-200">
+                                      <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 font-mono text-[11px] font-medium text-zinc-800">
                                         {p.tag}
                                       </span>
-                                      <span className="rounded border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-300">
+                                      <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-mono text-[11px] font-medium text-sky-700 ring-1 ring-sky-200/70">
                                         {p.ratingRange}
                                       </span>
                                     </div>
 
                                     {rec?.cf_problem_name && !isEditing && (
-                                      <div className="flex items-center gap-1.5 text-xs text-zinc-300">
-                                        <Link2 className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                                      <div className="flex items-center gap-1.5 text-xs text-zinc-700">
+                                        <Link2 className="h-3.5 w-3.5 shrink-0 text-sky-500" />
                                         {rec.cf_problem_url ? (
                                           <a
                                             href={rec.cf_problem_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="truncate text-sky-300 underline decoration-sky-500/40 hover:text-sky-200"
+                                            className="truncate text-sky-700 underline decoration-sky-300 hover:text-sky-900"
                                           >
                                             {rec.cf_problem_name}
                                           </a>
@@ -862,48 +861,48 @@ export function TrackerDashboard() {
                                           href={p.url}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-400 hover:text-sky-300"
+                                          className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-600 hover:text-sky-800"
                                         >
                                           Open CF filter
                                           <ExternalLink className="h-3 w-3" />
                                         </a>
-                                        <span className="text-zinc-700">·</span>
+                                        <span className="text-zinc-300">·</span>
                                         <button
                                           type="button"
                                           onClick={() => openEditor(p.id)}
-                                          className="text-[11px] text-zinc-400 hover:text-zinc-200"
+                                          className="text-[11px] font-medium text-zinc-500 hover:text-zinc-900"
                                         >
                                           {rec?.cf_problem_name ? 'Edit log' : 'Log problem'}
                                         </button>
                                       </div>
                                     ) : (
-                                      <div className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900/90 p-2.5">
+                                      <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5">
                                         <input
                                           type="text"
                                           value={draftName}
                                           onChange={(e) => setDraftName(e.target.value)}
                                           placeholder="e.g. 4A - Watermelon"
-                                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 outline-none focus:border-sky-500/60"
+                                          className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus:border-sky-400"
                                         />
                                         <input
                                           type="url"
                                           value={draftUrl}
                                           onChange={(e) => setDraftUrl(e.target.value)}
                                           placeholder="Problem URL (optional)"
-                                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 outline-none focus:border-sky-500/60"
+                                          className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus:border-sky-400"
                                         />
                                         <textarea
                                           rows={2}
                                           value={draftNotes}
                                           onChange={(e) => setDraftNotes(e.target.value)}
                                           placeholder="Notes (optional)"
-                                          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 outline-none focus:border-sky-500/60"
+                                          className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 placeholder-zinc-400 outline-none focus:border-sky-400"
                                         />
                                         <div className="flex justify-end gap-2">
                                           <button
                                             type="button"
                                             onClick={() => setEditingId(null)}
-                                            className="rounded px-2 py-1 text-xs text-zinc-400 hover:text-zinc-200"
+                                            className="rounded-full px-2.5 py-1 text-xs text-zinc-500 hover:text-zinc-800"
                                           >
                                             Cancel
                                           </button>
@@ -911,7 +910,7 @@ export function TrackerDashboard() {
                                             type="button"
                                             disabled={savingId === p.id}
                                             onClick={() => saveEditor(p.id, day.day, 'codeforces')}
-                                            className="rounded bg-sky-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-sky-400 disabled:opacity-60"
+                                            className="rounded-full bg-zinc-950 px-3 py-1 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-60"
                                           >
                                             {savingId === p.id ? 'Saving...' : 'Save'}
                                           </button>
@@ -951,11 +950,11 @@ function StatCard({
   className?: string;
 }) {
   return (
-    <div className={`rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-3.5 ${className}`}>
-      <div className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">{label}</div>
-      <div className="mt-1 flex items-baseline gap-1.5">
+    <div className={`ethereal-card rounded-2xl p-4 ${className}`}>
+      <div className="text-[11px] font-medium text-zinc-500">{label}</div>
+      <div className="mt-1.5 flex items-baseline gap-1.5">
         <span className={`font-mono text-2xl font-bold tracking-tight ${accent}`}>{value}</span>
-        <span className="font-mono text-xs text-zinc-500">{sub}</span>
+        <span className="font-mono text-xs text-zinc-400">{sub}</span>
       </div>
     </div>
   );

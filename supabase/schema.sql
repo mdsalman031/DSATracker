@@ -311,3 +311,167 @@ end;
 $$;
 
 grant execute on function public.get_shared_notes(uuid) to authenticated;
+
+-- 7. Public LeetCode-style profile RPC (no emails or private notes exposed)
+create or replace function public.get_user_public_profile(target_username text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  p_row public.profiles%rowtype;
+  v_total bigint := 0;
+  v_striver bigint := 0;
+  v_cf bigint := 0;
+  v_days_done bigint := 0;
+  v_current_streak integer := 0;
+  v_max_streak integer := 0;
+  v_active_days bigint := 0;
+  v_last_active timestamptz;
+  v_rank bigint;
+  v_heatmap jsonb := '[]'::jsonb;
+  v_day_progress jsonb := '[]'::jsonb;
+  v_recent jsonb := '[]'::jsonb;
+begin
+  select * into p_row
+  from public.profiles
+  where lower(username) = lower(trim(target_username))
+  limit 1;
+
+  if p_row.id is null then
+    return null;
+  end if;
+
+  select
+    count(*) filter (where completed),
+    count(*) filter (where completed and source = 'striver'),
+    count(*) filter (where completed and source = 'codeforces'),
+    max(completed_at) filter (where completed)
+  into v_total, v_striver, v_cf, v_last_active
+  from public.user_progress
+  where user_id = p_row.id;
+
+  with day_targets as (
+    select
+      d as day,
+      case
+        when d between 1 and 19 then 12
+        when d = 40 then 10
+        else 11
+      end as target_count
+    from generate_series(1, 45) as d
+  ),
+  per_day as (
+    select
+      up.day,
+      count(*) filter (where up.completed) as solved
+    from public.user_progress up
+    where up.user_id = p_row.id
+    group by up.day
+  )
+  select
+    count(*) filter (where pd.solved >= dt.target_count),
+    coalesce(
+      jsonb_agg(
+        jsonb_build_object('day', dt.day, 'solved', coalesce(pd.solved, 0))
+        order by dt.day
+      ),
+      '[]'::jsonb
+    )
+  into v_days_done, v_day_progress
+  from day_targets dt
+  left join per_day pd on pd.day = dt.day;
+
+  with active_dates as (
+    select distinct (completed_at at time zone 'UTC')::date as active_date
+    from public.user_progress
+    where user_id = p_row.id and completed = true and completed_at is not null
+  ),
+  grouped as (
+    select
+      active_date,
+      active_date - (row_number() over (order by active_date))::int as grp
+    from active_dates
+  ),
+  streaks as (
+    select
+      grp,
+      count(*)::int as len,
+      max(active_date) as last_date
+    from grouped
+    group by grp
+  )
+  select
+    coalesce((select count(*) from active_dates), 0),
+    coalesce((select max(len) from streaks), 0),
+    coalesce(
+      (select len from streaks where last_date >= (current_date - interval '1 day')::date order by last_date desc limit 1),
+      0
+    )
+  into v_active_days, v_max_streak, v_current_streak;
+
+  select coalesce(jsonb_agg(row_to_json(t)), '[]'::jsonb)
+  into v_heatmap
+  from (
+    select
+      to_char((completed_at at time zone 'UTC')::date, 'YYYY-MM-DD') as date,
+      count(*)::int as count
+    from public.user_progress
+    where user_id = p_row.id and completed = true and completed_at is not null
+    group by 1
+    order by 1 asc
+  ) t;
+
+  select coalesce(jsonb_agg(row_to_json(r)), '[]'::jsonb)
+  into v_recent
+  from (
+    select
+      problem_id,
+      day,
+      source,
+      completed_at
+    from public.user_progress
+    where user_id = p_row.id and completed = true and completed_at is not null
+    order by completed_at desc
+    limit 12
+  ) r;
+
+  select pos into v_rank
+  from (
+    select
+      user_id,
+      row_number() over () as pos
+    from public.get_leaderboard()
+  ) lb
+  where lb.user_id = p_row.id;
+
+  return jsonb_build_object(
+    'profile', jsonb_build_object(
+      'id', p_row.id,
+      'username', p_row.username,
+      'display_name', p_row.display_name,
+      'cf_handle', coalesce(p_row.cf_handle, ''),
+      'bio', coalesce(p_row.bio, ''),
+      'start_date', p_row.start_date,
+      'created_at', p_row.created_at
+    ),
+    'stats', jsonb_build_object(
+      'total_solved', v_total,
+      'striver_solved', v_striver,
+      'cf_solved', v_cf,
+      'days_completed', v_days_done,
+      'current_streak', v_current_streak,
+      'max_streak', v_max_streak,
+      'total_active_days', v_active_days,
+      'last_active', v_last_active,
+      'rank', coalesce(v_rank, 0)
+    ),
+    'heatmap', v_heatmap,
+    'day_progress', v_day_progress,
+    'recent_activity', v_recent
+  );
+end;
+$$;
+
+grant execute on function public.get_user_public_profile(text) to anon, authenticated;

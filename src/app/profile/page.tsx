@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Loader2, User as UserIcon } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CheckCircle2, Loader2, User as UserIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 
@@ -60,8 +60,8 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20 text-sm text-zinc-400">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      <div className="flex items-center justify-center py-20 text-sm text-zinc-500">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin text-sky-500" />
         Loading profile...
       </div>
     );
@@ -69,15 +69,15 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-md rounded-xl border border-zinc-800 bg-zinc-900/50 p-8 text-center">
-        <UserIcon className="mx-auto mb-3 h-8 w-8 text-zinc-500" />
-        <h1 className="text-base font-semibold text-zinc-100">Sign in to manage your profile</h1>
-        <p className="mt-1 text-xs text-zinc-400">
+      <div className="ethereal-card mx-auto max-w-md rounded-3xl p-10 text-center">
+        <UserIcon className="mx-auto mb-3 h-8 w-8 text-zinc-400" />
+        <h1 className="text-base font-semibold text-zinc-950">Sign in to manage your profile</h1>
+        <p className="mt-1 text-xs text-zinc-500">
           Set your display name, Codeforces handle, and 45-day challenge start date.
         </p>
         <Link
           href="/login"
-          className="mt-4 inline-flex rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400"
+          className="mt-5 inline-flex rounded-full bg-zinc-950 px-4 py-2 text-xs font-medium text-white transition hover:bg-zinc-800"
         >
           Sign in
         </Link>
@@ -86,25 +86,39 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Profile & Settings</h1>
-        <p className="text-xs text-zinc-400">
-          Customize how you appear on the leaderboard and track your target day.
-        </p>
+    <div className="mx-auto max-w-xl space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+            Profile &amp; Settings
+          </h1>
+          <p className="mt-1 text-xs text-zinc-500">
+            Customize how you appear on the leaderboard and public profile.
+          </p>
+        </div>
+
+        {profile?.username && (
+          <Link
+            href={`/u/${profile.username}`}
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-zinc-300 hover:text-zinc-950"
+          >
+            View public profile
+            <ArrowUpRight className="h-3.5 w-3.5 text-sky-600" />
+          </Link>
+        )}
       </div>
 
-      <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6">
+      <div className="ethereal-card rounded-3xl p-6 sm:p-7">
         {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-700">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
             <span>{error}</span>
           </div>
         )}
 
         {savedMsg && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-800">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
             <span>{savedMsg}</span>
           </div>
         )}
@@ -112,17 +126,17 @@ export default function ProfilePage() {
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-zinc-400">Username</label>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-500">Username</label>
               <input
                 type="text"
                 disabled
                 value={profile?.username ?? ''}
-                className="w-full cursor-not-allowed rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2 font-mono text-sm text-zinc-500"
+                className="w-full cursor-not-allowed rounded-xl border border-zinc-200 bg-zinc-100/70 px-3.5 py-2.5 font-mono text-sm text-zinc-500"
               />
             </div>
 
             <div>
-              <label htmlFor="displayName" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="displayName" className="mb-1.5 block text-xs font-medium text-zinc-700">
                 Display Name
               </label>
               <input
@@ -131,14 +145,14 @@ export default function ProfilePage() {
                 required
                 value={displayName}
                 onChange={(e) => setDraftDisplayName(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500/60"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 text-sm text-zinc-950 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="cfHandle" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="cfHandle" className="mb-1.5 block text-xs font-medium text-zinc-700">
                 Codeforces Handle (optional)
               </label>
               <input
@@ -147,12 +161,12 @@ export default function ProfilePage() {
                 value={cfHandle}
                 onChange={(e) => setDraftCfHandle(e.target.value)}
                 placeholder="tourist"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 placeholder-zinc-600 outline-none focus:border-emerald-500/60"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 font-mono text-sm text-zinc-950 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
               />
             </div>
 
             <div>
-              <label htmlFor="startDate" className="mb-1.5 block text-xs font-medium text-zinc-300">
+              <label htmlFor="startDate" className="mb-1.5 block text-xs font-medium text-zinc-700">
                 Challenge Start Date
               </label>
               <input
@@ -160,13 +174,13 @@ export default function ProfilePage() {
                 type="date"
                 value={startDate}
                 onChange={(e) => setDraftStartDate(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500/60"
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 font-mono text-sm text-zinc-950 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="bio" className="mb-1.5 block text-xs font-medium text-zinc-300">
+            <label htmlFor="bio" className="mb-1.5 block text-xs font-medium text-zinc-700">
               Goal / Bio (optional)
             </label>
             <textarea
@@ -175,16 +189,16 @@ export default function ProfilePage() {
               value={bio}
               onChange={(e) => setDraftBio(e.target.value)}
               placeholder="Cracking placements in 45 days..."
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 outline-none focus:border-emerald-500/60"
+              className="w-full rounded-xl border border-zinc-200 bg-zinc-50/50 px-3.5 py-2.5 text-sm text-zinc-950 placeholder-zinc-400 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
             />
           </div>
 
-          <div className="flex items-center justify-between border-t border-zinc-800 pt-4">
-            <span className="truncate font-mono text-[11px] text-zinc-500">{user.email}</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
+            <span className="truncate font-mono text-[11px] text-zinc-400">{user.email}</span>
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60"
+              className="flex items-center gap-2 rounded-full bg-zinc-950 px-5 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-zinc-800 disabled:opacity-60"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               Save changes
