@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Code2, Flame, LogIn, LogOut, Trophy, User as UserIcon } from 'lucide-react';
+import { Code2, Flame, LogIn, LogOut, NotebookPen, Trophy, User as UserIcon } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 
 export function Navbar() {
@@ -18,7 +18,12 @@ export function Navbar() {
   const navItems = [
     { href: '/', label: 'Tracker', icon: Code2 },
     { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
-    ...(user ? [{ href: '/profile', label: 'Profile', icon: UserIcon }] : []),
+    ...(user
+      ? [
+          { href: '/notes', label: 'Notes', icon: NotebookPen },
+          { href: '/profile', label: 'Profile', icon: UserIcon },
+        ]
+      : []),
   ];
 
   const initials = (profile?.display_name || user?.email || 'U')

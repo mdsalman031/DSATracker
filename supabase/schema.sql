@@ -217,3 +217,97 @@ as $$
 $$;
 
 grant execute on function public.get_leaderboard() to anon, authenticated;
+
+-- 5. Explicit table & sequence privileges (required on newer Supabase Postgres setups)
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+
+grant select, insert, update, delete on public.user_progress to authenticated;
+grant usage, select on sequence public.user_progress_id_seq to authenticated;
+
+-- 6. Permission-based note sharing (request → accept/reject → view notes)
+create table if not exists public.note_requests (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references auth.users(id) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  status text not null check (status in ('pending', 'accepted', 'rejected')) default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (requester_id, owner_id),
+  check (requester_id <> owner_id)
+);
+
+create index if not exists idx_note_requests_owner
+  on public.note_requests (owner_id, status);
+
+create index if not exists idx_note_requests_requester
+  on public.note_requests (requester_id, status);
+
+alter table public.note_requests enable row level security;
+
+create policy "Users can view their own note requests"
+  on public.note_requests for select
+  using (auth.uid() = requester_id or auth.uid() = owner_id);
+
+create policy "Users can send note requests"
+  on public.note_requests for insert
+  with check (auth.uid() = requester_id and status = 'pending');
+
+create policy "Owners can respond to note requests"
+  on public.note_requests for update
+  using (auth.uid() = owner_id)
+  with check (auth.uid() = owner_id);
+
+create policy "Participants can delete note requests"
+  on public.note_requests for delete
+  using (auth.uid() = requester_id or auth.uid() = owner_id);
+
+grant select, insert, update, delete on public.note_requests to authenticated;
+
+-- Secure RPC to read another user's notes ONLY when accepted (or own notes)
+create or replace function public.get_shared_notes(target_user_id uuid)
+returns table (
+  problem_id text,
+  day integer,
+  source text,
+  cf_problem_name text,
+  cf_problem_url text,
+  notes text,
+  updated_at timestamptz
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if auth.uid() <> target_user_id and not exists (
+    select 1
+    from public.note_requests nr
+    where nr.requester_id = auth.uid()
+      and nr.owner_id = target_user_id
+      and nr.status = 'accepted'
+  ) then
+    raise exception 'Access denied: note sharing request has not been accepted';
+  end if;
+
+  return query
+  select
+    up.problem_id,
+    up.day,
+    up.source,
+    coalesce(up.cf_problem_name, '') as cf_problem_name,
+    coalesce(up.cf_problem_url, '') as cf_problem_url,
+    coalesce(up.notes, '') as notes,
+    up.updated_at
+  from public.user_progress up
+  where up.user_id = target_user_id
+    and (coalesce(trim(up.notes), '') <> '' or coalesce(trim(up.cf_problem_name), '') <> '')
+  order by up.day asc, up.problem_id asc;
+end;
+$$;
+
+grant execute on function public.get_shared_notes(uuid) to authenticated;

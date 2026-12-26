@@ -32,3 +32,24 @@ export interface LeaderboardEntry {
   current_streak: number;
   last_active: string | null;
 }
+
+export type NoteRequestStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface NoteRequest {
+  id: string;
+  requester_id: string;
+  owner_id: string;
+  status: NoteRequestStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SharedNote {
+  problem_id: string;
+  day: number;
+  source: 'striver' | 'codeforces';
+  cf_problem_name: string;
+  cf_problem_url: string;
+  notes: string;
+  updated_at: string;
+}
