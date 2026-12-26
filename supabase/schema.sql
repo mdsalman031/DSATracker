@@ -1,0 +1,219 @@
+-- ============================================================
+-- 45-Day DSA Tracker — Supabase Schema
+-- Run this entire file in Supabase Dashboard → SQL Editor → New Query
+-- ============================================================
+
+-- 1. Profiles table (public display info, no private email exposed)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null,
+  display_name text not null,
+  cf_handle text default '',
+  bio text default '',
+  start_date date not null default current_date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+create policy "Profiles are viewable by everyone"
+  on public.profiles for select
+  using (true);
+
+create policy "Users can insert their own profile"
+  on public.profiles for insert
+  with check (auth.uid() = id);
+
+create policy "Users can update their own profile"
+  on public.profiles for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- 2. User progress table (private per user; notes & CF logs stay private)
+create table if not exists public.user_progress (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  problem_id text not null,
+  day integer not null check (day between 1 and 45),
+  source text not null check (source in ('striver', 'codeforces')),
+  completed boolean not null default false,
+  completed_at timestamptz,
+  cf_problem_name text default '',
+  cf_problem_url text default '',
+  notes text default '',
+  updated_at timestamptz not null default now(),
+  unique (user_id, problem_id)
+);
+
+create index if not exists idx_user_progress_user_id
+  on public.user_progress (user_id);
+
+create index if not exists idx_user_progress_completed
+  on public.user_progress (user_id, completed)
+  where completed = true;
+
+alter table public.user_progress enable row level security;
+
+create policy "Users can view their own progress"
+  on public.user_progress for select
+  using (auth.uid() = user_id);
+
+create policy "Users can insert their own progress"
+  on public.user_progress for insert
+  with check (auth.uid() = user_id);
+
+create policy "Users can update their own progress"
+  on public.user_progress for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "Users can delete their own progress"
+  on public.user_progress for delete
+  using (auth.uid() = user_id);
+
+-- 3. Trigger to auto-create profile on signup
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  raw_username text;
+  raw_display_name text;
+begin
+  raw_username := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'username'), ''),
+    split_part(new.email, '@', 1) || '_' || substr(new.id::text, 1, 4)
+  );
+  raw_display_name := coalesce(
+    nullif(trim(new.raw_user_meta_data->>'display_name'), ''),
+    raw_username
+  );
+
+  insert into public.profiles (id, username, display_name)
+  values (new.id, lower(raw_username), raw_display_name)
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- 4. Secure Leaderboard RPC (returns aggregated counts without exposing emails/notes)
+create or replace function public.get_leaderboard()
+returns table (
+  user_id uuid,
+  username text,
+  display_name text,
+  cf_handle text,
+  total_solved bigint,
+  striver_solved bigint,
+  cf_solved bigint,
+  days_completed bigint,
+  current_streak integer,
+  last_active timestamptz
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with day_targets as (
+    select
+      d as day,
+      case
+        when d between 1 and 19 then 12
+        when d = 40 then 10
+        else 11
+      end as target_count
+    from generate_series(1, 45) as d
+  ),
+  per_day as (
+    select
+      up.user_id,
+      up.day,
+      count(*) filter (where up.completed) as solved_in_day
+    from public.user_progress up
+    group by up.user_id, up.day
+  ),
+  completed_days as (
+    select
+      pd.user_id,
+      count(*) as days_done
+    from per_day pd
+    join day_targets dt on dt.day = pd.day
+    where pd.solved_in_day >= dt.target_count
+    group by pd.user_id
+  ),
+  active_dates as (
+    select distinct
+      up.user_id,
+      (up.completed_at at time zone 'UTC')::date as active_date
+    from public.user_progress up
+    where up.completed = true and up.completed_at is not null
+  ),
+  streak_groups as (
+    select
+      user_id,
+      active_date,
+      active_date - (row_number() over (partition by user_id order by active_date))::int as grp
+    from active_dates
+  ),
+  streaks as (
+    select
+      user_id,
+      count(*)::int as streak_len
+    from streak_groups
+    where grp in (
+      select grp
+      from streak_groups sg2
+      where sg2.user_id = streak_groups.user_id
+        and sg2.active_date >= (current_date - interval '1 day')::date
+    )
+    group by user_id, grp
+  ),
+  best_current_streak as (
+    select
+      user_id,
+      max(streak_len)::int as current_streak
+    from streaks
+    group by user_id
+  ),
+  totals as (
+    select
+      up.user_id,
+      count(*) filter (where up.completed) as total_solved,
+      count(*) filter (where up.completed and up.source = 'striver') as striver_solved,
+      count(*) filter (where up.completed and up.source = 'codeforces') as cf_solved,
+      max(up.completed_at) filter (where up.completed) as last_active
+    from public.user_progress up
+    group by up.user_id
+  )
+  select
+    p.id as user_id,
+    p.username,
+    p.display_name,
+    coalesce(p.cf_handle, '') as cf_handle,
+    coalesce(t.total_solved, 0) as total_solved,
+    coalesce(t.striver_solved, 0) as striver_solved,
+    coalesce(t.cf_solved, 0) as cf_solved,
+    coalesce(cd.days_done, 0) as days_completed,
+    coalesce(bs.current_streak, 0) as current_streak,
+    t.last_active
+  from public.profiles p
+  left join totals t on t.user_id = p.id
+  left join completed_days cd on cd.user_id = p.id
+  left join best_current_streak bs on bs.user_id = p.id
+  order by
+    coalesce(t.total_solved, 0) desc,
+    coalesce(cd.days_done, 0) desc,
+    coalesce(bs.current_streak, 0) desc,
+    coalesce(t.last_active, p.created_at) asc;
+$$;
+
+grant execute on function public.get_leaderboard() to anon, authenticated;
