@@ -194,7 +194,15 @@ export default function ProfilePage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4">
-            <span className="truncate font-mono text-[11px] text-zinc-400">{user.email}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="truncate font-mono text-[11px] text-zinc-400">{user.email}</span>
+              <Link
+                href="/reset-password"
+                className="text-xs font-medium text-sky-700 underline decoration-sky-300 underline-offset-2 transition hover:text-sky-900"
+              >
+                Change password
+              </Link>
+            </div>
             <button
               type="submit"
               disabled={saving}
